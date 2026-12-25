@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    concurrency: tap
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Look for new releases
+        id: update
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          changed=$(scripts/update.sh | xargs)
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+      - name: Test the formulae
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || steps.update.outputs.changed != ''
+        run: |
+          tap="$(brew --repository)/Library/Taps/scbang/homebrew-tap"
+          mkdir -p "$(dirname "$tap")"
+          cp -R "$GITHUB_WORKSPACE" "$tap"
+          brew style Formula/*.rb
+          for file in Formula/*.rb; do
+            name="scbang/tap/$(basename "$file" .rb)"
+            brew audit --strict --online "$name"
+            brew install --build-from-source "$name"
+            brew test "$name"
+            brew uninstall "$name"
+          done
+      - name: Save the new versions
+        if: steps.update.outputs.changed != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update ${{ steps.update.outputs.changed }}"
+          git push
