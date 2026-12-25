@@ -1,8 +1,8 @@
 class WifiThrottle < Formula
   desc "Menu bar app that limits Wi-Fi speed per network"
   homepage "https://github.com/scbang/wifi-throttle"
-  url "https://github.com/scbang/wifi-throttle/archive/refs/tags/v2.2.0.tar.gz"
-  sha256 "b29dd41140b195e71ceb307735ac337bd75eab60e6ad63ce6dcc26797f5a78c9"
+  url "https://github.com/scbang/wifi-throttle/archive/refs/tags/v2.2.1.tar.gz"
+  sha256 "78e2d4d70ee90dfbea43e0632208607819b9ac422f8db100d9d13a68a84870d7"
   license "MIT"
 
   depends_on macos: :sonoma
