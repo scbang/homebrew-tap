@@ -39,9 +39,10 @@ jobs:
           brew style Formula/*.rb
           for file in Formula/*.rb; do
             name="scbang/tap/$(basename "$file" .rb)"
-            brew audit --strict --online "$name"
             brew install --build-from-source "$name"
             brew test "$name"
+            # Installing by full name trusts the formula, which audit requires.
+            brew audit --strict --online "$name"
             brew uninstall "$name"
           done
       - name: Save the new versions
